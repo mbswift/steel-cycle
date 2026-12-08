@@ -9,8 +9,8 @@ const P2KEYS = {
   fire: ['Numpad1', 'Enter', 'NumpadEnter'], sub: ['Numpad2', 'Quote'], abil: ['Numpad3', 'Semicolon'],
   dodge: ['Numpad0', 'ShiftRight'], turret: ['Numpad4', 'BracketRight'],
 };
-const INPUT_KEYS = ['dirStack', 'fire', 'sub', 'abil', 'turret', 'dodge', 'touchDir', 'touchFire'];
-function mkInput() { return { held: new Set(), dirStack: [], fire: false, sub: false, abil: false, turret: false, dodge: false, touchDir: -1, touchFire: false }; }
+const INPUT_KEYS = ['dirStack', 'fire', 'sub', 'abil', 'turret', 'dodge', 'touchDir', 'touchFire', 'padDir', 'padFire', 'fireBufT', 'dodgeBufT'];
+function mkInput() { return { held: new Set(), dirStack: [], fire: false, sub: false, abil: false, turret: false, dodge: false, touchDir: -1, touchFire: false, padDir: -1, padFire: false, fireBufT: 0, dodgeBufT: 0 }; }
 
 const Coop = {
   on: false, mode: null, role: 'host', // mode: 'local' | 'online'；role: 'host' | 'guest'
@@ -402,7 +402,7 @@ const Coop = {
   window.addEventListener('keydown', e => {
     if (!active()) return; const I = Coop.in2;
     if (e.code in P2KEYS.dir) { const d = P2KEYS.dir[e.code]; I.dirStack = I.dirStack.filter(x => x !== d); I.dirStack.push(d); }
-    else if (all[e.code]) { const a = all[e.code]; if (a === 'fire') I.fire = true; else if (!e.repeat) I[a] = true; }
+    else if (all[e.code]) { const a = all[e.code]; if (a === 'fire') { I.fire = true; if (!e.repeat) I.fireBufT = 0.2; } else if (!e.repeat) I[a] = true; }
     else return;
     down.add(e.code); e.preventDefault(); e.stopImmediatePropagation();
   }, true);

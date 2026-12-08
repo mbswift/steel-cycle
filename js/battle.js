@@ -2,7 +2,7 @@
 // ===== 战斗引擎 =====
 const E_ = 0, BR = 1, ST = 2, WA = 3, GR = 4, IC = 5, RL = 6, LV = 7, CV = 8;
 let G = null; // 当前战斗状态
-const Input = { held: new Set(), dirStack: [], fire: false, sub: false, abil: false, turret: false, dodge: false, touchDir: -1, touchFire: false };
+const Input = { held: new Set(), dirStack: [], fire: false, sub: false, abil: false, turret: false, dodge: false, touchDir: -1, touchFire: false, padDir: -1, padFire: false, fireBufT: 0, dodgeBufT: 0 };
 
 function cellIdx(px, py) { const cx = Math.floor(px / C), cy = Math.floor(py / C); if (cx < 0 || cy < 0 || cx >= NC || cy >= NC) return -1; return cy * NC + cx; }
 function cellCenter(i) { return [(i % NC) * C + C / 2, Math.floor(i / NC) * C + C / 2]; }
@@ -263,14 +263,22 @@ function tryMove(t, dx, dy) {
   const o = tankCollide(t, nx, ny); if (o) { t.bumped = o; return false; }
   t.x = nx; t.y = ny; return true;
 }
+// v7：拐角辅助目标——在 win 像素内找最近的、前方可通行的半格线（两侧都试，可对准两格宽缺口的中线）
+function assistTarget(t, d, win, probe) {
+  const h = t.w / 2, axisX = DX[d] === 0, coord = axisX ? t.x : t.y;
+  const lo = Math.floor(coord / C) * C, hi = lo + C;
+  const cands = [lo, hi].filter(v => Math.abs(v - coord) <= win).sort((a, b) => Math.abs(a - coord) - Math.abs(b - coord));
+  for (const v of cands) { const ax = axisX ? v : t.x, ay = axisX ? t.y : v; if (blockedRect(ax + DX[d] * probe - h, ay + DY[d] * probe - h, t.w, t.w, t) === 0) return v; }
+  return null;
+}
 function moveTank(t, dir, amount) {
   let moved = 0; const step = 3;
   while (amount > 0.001) {
     const s = Math.min(step, amount); amount -= s;
     if (tryMove(t, DX[dir] * s, DY[dir] * s)) { moved += s; continue; }
     // 拐角辅助：向格线对齐
-    const axisX = DX[dir] === 0; const coord = axisX ? t.x : t.y; const target = Math.round(coord / C) * C; const off = target - coord;
-    if (Math.abs(off) > 0.5 && Math.abs(off) <= 11) { const n = Math.sign(off) * Math.min(Math.abs(off), s); if (axisX ? tryMove(t, n, 0) : tryMove(t, 0, n)) { moved += 0.01; continue; } }
+    const axisX = DX[dir] === 0; const coord = axisX ? t.x : t.y; const target = assistTarget(t, dir, t.kind === 'player' ? 16 : 11, s); const off = target == null ? 0 : target - coord;
+    if (Math.abs(off) > 0.5) { const n = Math.sign(off) * Math.min(Math.abs(off), s); if (axisX ? tryMove(t, n, 0) : tryMove(t, 0, n)) { moved += 0.01; continue; } }
     break;
   }
   return moved;
@@ -846,7 +854,25 @@ function wander(e, dt, tgt) {
 // ---------- 玩家 ----------
 function inputDir() {
   if (Input.touchDir >= 0) return Input.touchDir;
-  return Input.dirStack.length ? Input.dirStack[Input.dirStack.length - 1] : -1;
+  if (Input.dirStack.length) return Input.dirStack[Input.dirStack.length - 1];
+  return Input.padDir >= 0 ? Input.padDir : -1;
+}
+// v7：能否朝 d 方向前进（含拐角吸附窗口；不产生副作用）
+function canEnter(t, d) {
+  const h = t.w / 2, axisX = DX[d] === 0; const coord = axisX ? t.x : t.y; const target = Math.round(coord / C) * C; const off = target - coord;
+  const nx0 = axisX ? t.x : t.x, ny0 = axisX ? t.y : t.y;
+  if (blockedRect(nx0 + DX[d] * 7 - h, ny0 + DY[d] * 7 - h, t.w, t.w, t) === 0) return true;
+  return assistTarget(t, d, 16, 7) != null;
+}
+// v7：方向决策——被挡住时沿另一个按住的垂直方向滑行；刚按下的转向在 0.25s 内缓冲
+function resolveMoveDir(p, d, dt) {
+  if (d < 0) { p.turnBufT = 0; return d; }
+  if (d !== p.wantDir) { p.wantDir = d; p.turnBufT = 0.25; } else p.turnBufT = Math.max(0, (p.turnBufT || 0) - dt);
+  if (canEnter(p, d)) return d;
+  const st = Input.dirStack;
+  for (let i = st.length - 2; i >= 0; i--) { const o = st[i]; if ((o & 1) !== (d & 1) && canEnter(p, o)) return o; }
+  if (p.turnBufT > 0 && p.moving && p.lastMoveDir != null && (p.lastMoveDir & 1) !== (d & 1) && canEnter(p, p.lastMoveDir)) return p.lastMoveDir;
+  return d;
 }
 function dodgeSpec() {
   const D = BAL.dodge || { cd: 1.2, dur: 0.14, speed: 680, inv: 0.16 };
@@ -854,6 +880,7 @@ function dodgeSpec() {
 }
 function startDodge() {
   const p = G.p; if (p.dead || p.dodgeCd > 0 || p.dashT > 0 || p.dodgeT > 0) return false;
+  const wd = inputDir(); if (wd >= 0 && wd !== p.dir) turnTank(p, wd);
   const D = dodgeSpec(); const cdr = 1 - ((G.S && G.S.cdr) || 0);
   p.dodgeT = D.dur; p.dodgeSp = D.speed; p.dodgeCd = D.cd * cdr; p.invT = Math.max(p.invT, D.inv);
   SFX.play('dash'); return true;
@@ -867,7 +894,8 @@ function updatePlayer(dt) {
   p.hidden = p.stealthT > 0 || (p.amphib && inGrass && G.t - p.lastShot > 0.8);
   if (inFire && G.fireTeam[ci] === 2 && !S.fireImmune) { if (p.dashT <= 0 && p.dodgeT <= 0 && p.shieldT <= 0) { if (Math.random() < dt * 4) popText(p.x, p.y - 22, '灼烧', '#ff9a2f'); p.hp -= 8 * dt * Run.rankMods().dmgTaken; if (p.hp <= 0) { p.hp = 0; p.dead = true; explode(p.x, p.y, 60, 0, 'e'); endBattle(false, 'dead'); return; } } }
   // 空格闪避（全体底盘，与 L 技能冷却分开）
-  if (Input.dodge) { Input.dodge = false; startDodge(); }
+  if (Input.dodge) { Input.dodge = false; Input.dodgeBufT = 0.22; }
+  if (Input.dodgeBufT > 0) { if (startDodge()) Input.dodgeBufT = 0; else Input.dodgeBufT = Math.max(0, Input.dodgeBufT - dt); }
   if (p.dodgeT > 0) { p.dodgeT -= dt; moveTank(p, p.dir, (p.dodgeSp || 680) * dt); if (Math.random() < 0.8) addPart({ type: 'ghost', x: p.x, y: p.y, dir: p.dir, life: 0.22, sprite: p.sprite }); }
   // 冲刺 / 冲锋
   if (p.dashT > 0) { p.dashT -= dt; moveTank(p, p.dir, 720 * dt); if (Math.random() < 0.8) addPart({ type: 'ghost', x: p.x, y: p.y, dir: p.dir, life: 0.25, sprite: p.sprite }); }
@@ -876,14 +904,18 @@ function updatePlayer(dt) {
   if (p.chargeT > 0) { p.chargeT -= dt; for (const t of G.tanks) if (t.team === 'e' && !t.dead && t.hittable && dist(t.x, t.y, p.x, p.y) < 44 && !(p.rammed || new Set()).has(t)) { (p.rammed = p.rammed || new Set()).add(t); hurt(t, 30, { team: 'p' }); shake(4); } if (Math.random() < 0.6) addPart({ type: 'spark', x: p.x - DX[p.dir] * 20 + rnd(-10, 10), y: p.y - DY[p.dir] * 20 + rnd(-10, 10), vx: -DX[p.dir] * 120, vy: -DY[p.dir] * 120, life: 0.3, color: '#ffb050' }); }
   p.sliding = false;
   if (d >= 0 && p.dashT <= 0 && p.dodgeT <= 0) {
-    turnTank(p, d); const m = moveTank(p, d, sp * dt); p.moving = m > 0; p.slideT = onIce && !S.iceMaster ? 0.45 : 0; p.slideDir = d; p.sliding = onIce && m > 0;
+    const md = resolveMoveDir(p, d, dt);
+    turnTank(p, md); const m = moveTank(p, md, sp * dt); if (m > 0) p.lastMoveDir = md; p.moving = m > 0; p.slideT = onIce && !S.iceMaster ? 0.45 : 0; p.slideDir = md; p.sliding = onIce && m > 0;
   } else if (p.slideT > 0 && onIce) { p.slideT -= dt; const m = moveTank(p, p.slideDir, sp * dt * (p.slideT / 0.45 + 0.2)); p.moving = m > 0; p.sliding = m > 0; if (Math.random() < 0.5) addPart({ type: 'spark', x: p.x, y: p.y + 16, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.3, color: '#dff' }); }
   else p.moving = p.chargeT > 0 ? moveTank(p, p.dir, sp * dt) > 0 : false;
   if (p.moving) p.trackPhase += dt * 10;
   // 开火
   const rateMul = (1 + S.fireRate) * (inFire && S.fireImmune ? 1.3 : 1) * (S.desperado && p.hp < p.maxHp * 0.5 ? 1.3 : 1) * (p.rapidT > 0 ? 1.6 : 1) * (p.odT > 0 ? 1.4 : 1);
   p.cd -= dt * rateMul;
-  if ((Input.fire || Input.touchFire) && p.cd <= 0) { fireMain(p, S, 'p'); p.cd = MAINS[Run.r.main].cd * (1 - BAL.weaponLv.cd * ((Run.r.wlv && Run.r.wlv.main) || 0)) * (S.evoStar ? 0.8 : 1); }
+  Input.fireBufT = Math.max(0, (Input.fireBufT || 0) - dt);
+  const wantFire = Input.fire || Input.touchFire || Input.padFire || Input.fireBufT > 0 || (typeof autoFireWanted === 'function' && autoFireWanted(p));
+  if (wantFire && typeof aimAssist === 'function') aimAssist(p, d);
+  if (wantFire && p.cd <= 0) { Input.fireBufT = 0; fireMain(p, S, 'p'); p.cd = MAINS[Run.r.main].cd * (1 - BAL.weaponLv.cd * ((Run.r.wlv && Run.r.wlv.main) || 0)) * (S.evoStar ? 0.8 : 1); }
   if (Input.sub) { Input.sub = false; if (p.subCd <= 0) { useSub(); } }
   if (Input.abil) { Input.abil = false; if (p.abilCd <= 0) useAbility(cdr); }
   if (Input.turret) { Input.turret = false; if (Run.r.chassis === 'engineer' && p.turretCd <= 0) { const tx = p.x + DX[p.dir] * 46, ty = p.y + DY[p.dir] * 46; if (addTurret(tx, ty)) p.turretCd = 9 * cdr; } }

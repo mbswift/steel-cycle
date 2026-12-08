@@ -292,3 +292,59 @@ body.short .modal-box .subt{margin-bottom:6px}
 /* 按压反馈（触控） */
 body.is-touch .tbtn:active,body.is-touch .tbtn.on{transform:scale(.9);filter:brightness(1.35);box-shadow:0 0 18px rgba(255,220,140,.5)}
 body.is-touch .chip:active,body.is-touch .lch:active,body.is-touch .card:active{transform:scale(.97)}
+
+/* ===================== v7 · 操作体验 ===================== */
+/* 键盘/手柄焦点环（仅在用键盘或手柄操作时显示） */
+body.nav-kb .nav-focus{outline:3px solid #ffd34d!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(255,211,77,.18),0 0 22px rgba(255,200,80,.55)!important;position:relative;z-index:3}
+body.nav-kb .mbtn.nav-focus{transform:translateY(-2px)}
+body.nav-kb .card.nav-focus{transform:translateY(-6px) scale(1.02)}
+body.nav-kb .mnode.nav-focus{transform:scale(1.12)}
+/* 禁用状态更明确 */
+.btn[disabled],.mbtn[disabled]{opacity:.42;filter:grayscale(.85);cursor:not-allowed}
+/* 快速过渡 */
+body.fast-fx .screen.active:not(#scr-battle){animation-duration:.2s}
+body.fast-fx .modal.on{animation-duration:.16s}
+body.fast-fx .modal-box{animation-duration:.22s}
+/* 界面缩放 */
+body.ui-scaled #modal-box,body.ui-scaled .screen:not(#scr-battle)>*,body.ui-scaled #scr-battle .hud-top,body.ui-scaled #scr-battle .hud-bottom,body.ui-scaled #hud-mate{zoom:var(--ui-scale,1)}
+/* 触控按钮大小 / 左手模式 / 浮动摇杆 */
+body.is-touch .tbtn{width:calc(66px * var(--tb,1));height:calc(66px * var(--tb,1))}
+body.is-touch .tbtn.fire{width:calc(86px * var(--tb,1));height:calc(86px * var(--tb,1))}
+body.is-touch.short .tbtn{width:calc(54px * var(--tb,1));height:calc(54px * var(--tb,1))}
+body.is-touch.short .tbtn.fire{width:calc(72px * var(--tb,1));height:calc(72px * var(--tb,1))}
+body.left-hand .touch{flex-direction:row-reverse}
+.joy{transition:transform .12s ease-out,opacity .2s}
+.joy.float{transition:none;opacity:.95;box-shadow:0 0 0 2px rgba(255,211,77,.35),0 0 24px rgba(255,200,80,.25)}
+/* 键帽：手柄字形 */
+.ab .key.pad{border-radius:50%;min-width:24px;background:radial-gradient(circle at 35% 30%,#5a6070,#23262e)}
+#ab-main .key.pad{color:#7dff9a}#ab-dodge .key.pad{color:#ff7a6a}#ab-sub .key.pad{color:#6ab8ff}#ab-abil .key.pad{color:#ffd34d}
+/* 卡牌对比 */
+.card .cmp{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 6px;margin:4px 0 2px;font-size:11.5px;font-weight:700;position:relative;z-index:2}
+.card .cmp span{padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.45)}
+.card .cmp .up{color:#7dff9a}.card .cmp .dn{color:#ff7a6a}.card .cmp .set{color:#ffd34d}
+/* 操作说明 */
+.modal-box.controls{width:min(640px,100%)}
+.ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.ctl{display:grid;grid-template-columns:30px auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,211,77,.18)}
+.ctl .ci{grid-row:span 2;font-size:22px;text-align:center}.ctl b{color:var(--gold);font-size:14px}.ctl span:last-child{font-size:12.5px;color:#cfd6e2;line-height:1.5}
+.ctl-tips{margin:4px 0 8px;padding-left:18px;font-size:12.5px;color:var(--dim);line-height:1.8}
+@media (max-width:560px){.ctl-grid{grid-template-columns:1fr}}
+/* 设置：操作 */
+.set-sec.ctl-sec{grid-column:1/-1}
+.ctl-cols{display:grid;grid-template-columns:1.1fr 1fr;gap:6px 22px}
+.ctl-cols h4{margin:2px 0 6px;font-size:13px;color:#cfd6e2}
+.rebind{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.rb{display:grid;grid-template-columns:62px 82px 1fr;align-items:center;gap:6px;font-size:13px;min-height:40px}
+.rb .btn{min-width:72px;font-family:inherit}.rb small{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb .btn.capturing{animation:hpLow .6s infinite;border-color:var(--gold)}
+.rb-foot{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rb-foot small{color:var(--dim);font-size:11px}
+.toggle span small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+@media (max-width:760px){.ctl-cols{grid-template-columns:1fr}.rebind{grid-template-columns:1fr}}
+body.is-touch .ctl-sec .rebind,body.is-touch .ctl-sec .rb-foot,body.is-touch .ctl-sec h4{display:none}
+
+/* v7：界面缩放时弹窗不超出屏幕；窄屏不放大整屏菜单（只缩小） */
+body.ui-scaled #modal-box{max-height:calc((100dvh - 28px) / var(--ui-scale,1))}
+@media (max-width:620px),(max-height:520px){body.ui-up .screen:not(#scr-battle)>*{zoom:1}}
+/* v7：卡片底部留出边框缺口的高度，避免最后一行（套装进度/对比）被边框遮住 */
+#modal-box:not(.shop) .cards .card:not(.r3){padding-bottom:46px}
+@media (max-width:600px){#modal-box:not(.shop) .cards .card:not(.r3){padding-bottom:36px}}

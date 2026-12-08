@@ -119,7 +119,7 @@ const Net = {
       case 'pick': if (L && !Coop.on) { L.p[1] = Object.assign(L.p[1] || {}, this.cleanPick(d.pick, L.p[1] && L.p[1].ready)); this.pushLobby(); UI.renderLobby(); } break;
       case 'ready': if (L && L.p[1] && !Coop.on) { L.p[1].ready = !!d.v; this.pushLobby(); UI.renderLobby(); } break;
       case 'in': { const I = Coop.in2; I.dirStack = d.d >= 0 && d.d <= 3 ? [d.d] : []; I.fire = !!d.f; I.touchDir = -1; I.touchFire = false; break; }
-      case 'a': if (['sub', 'abil', 'turret', 'dodge'].includes(d.k)) Coop.in2[d.k] = true; break;
+      case 'a': if (['sub', 'abil', 'turret', 'dodge'].includes(d.k)) Coop.in2[d.k] = true; else if (d.k === 'fireTap') Coop.in2.fireBufT = 0.2; break;
       case 'pickR': this.hostGuestPick(d.i); break;
       case 'buy': this.hostGuestBuy(d); break;
     }
@@ -360,9 +360,10 @@ const Net = {
     }
     // 输入上行
     const v = this.view; v.inT -= dt;
-    const d = inputDir(), f = !!(Input.fire || Input.touchFire); const key = d + '|' + f;
+    const d = inputDir(), f = !!(Input.fire || Input.touchFire || Input.padFire || (typeof autoFireWanted === 'function' && G && G.p && autoFireWanted(G.p))); const key = d + '|' + f;
     if (key !== v.last || v.inT <= 0) { v.last = key; v.inT = 0.25; this.send({ t: 'in', d, f }); }
     for (const k of ['sub', 'abil', 'turret', 'dodge']) if (Input[k]) { Input[k] = false; this.send({ t: 'a', k }); }
+    if (Input.fireBufT > 0) { Input.fireBufT = 0; this.send({ t: 'a', k: 'fireTap' }); }
   },
 };
 
