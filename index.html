@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<title>钢铁轮回 · 肉鸽版坦克大战</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/v5.css">
+<link rel="stylesheet" href="css/v6.css">
+</head>
+<body>
+<div id="app">
+  <!-- 加载 -->
+  <section id="scr-loading" class="screen active">
+    <div class="load-box"><div class="load-title">钢铁轮回</div><div class="load-bar"><i id="load-fill"></i></div><div class="load-tip">正在装填炮弹……</div></div>
+  </section>
+
+  <!-- 标题 -->
+  <section id="scr-title" class="screen">
+    <div class="title-bg"></div>
+    <canvas id="title-fx"></canvas>
+    <div class="title-content">
+      <div class="logo">
+        <div class="logo-main" data-text="钢铁轮回">钢铁轮回</div>
+        <div class="logo-sub">STEEL CYCLE · 肉鸽版坦克大战</div>
+      </div>
+      <div class="menu">
+        <button class="mbtn hero gold" id="btn-continue" style="display:none"><i class="mico" style="background-image:url(assets/ui/menu/continue.png)"></i><span class="mt"><b>继续游戏</b><small id="continue-sum"></small></span><em class="mk">▶</em></button>
+        <button class="mbtn hero" id="btn-new"><i class="mico" style="background-image:url(assets/ui/menu/solo.png)"></i><span class="mt"><b>单人开始</b><small>选择底盘，开启新的征程</small></span><em class="mk">▶</em></button>
+        <button class="mbtn hero blue" id="btn-multi"><i class="mico" style="background-image:url(assets/ui/menu/multi.png)"></i><span class="mt"><b>多人联机</b><small>在线 / 同屏 双人合作</small></span><em class="mk">▶</em></button>
+        <div class="menu-grid">
+          <button class="mbtn tile" id="btn-daily"><i class="mico" style="background-image:url(assets/ui/menu/daily.png)"></i><span class="mt"><b>每日挑战</b><small id="daily-date"></small></span></button>
+          <button class="mbtn tile" id="btn-codex"><i class="mico" style="background-image:url(assets/ui/menu/codex.png)"></i><span class="mt"><b>图鉴</b><small>敌人 · 模块 · 成就</small></span></button>
+          <button class="mbtn tile" id="btn-ranks"><i class="mico" style="background-image:url(assets/ui/menu/rank.png)"></i><span class="mt"><b>军衔 / 蓝图</b><small id="rank-sum"></small></span></button>
+          <button class="mbtn tile" id="btn-settings"><i class="mico" style="background-image:url(assets/ui/menu/settings.png)"></i><span class="mt"><b>设置</b><small>音量 · 操作 · 联机</small></span></button>
+        </div>
+      </div>
+      <div class="title-meta" id="title-meta"></div>
+    </div>
+  </section>
+
+  <!-- 出征准备 -->
+  <section id="scr-select" class="screen">
+    <div class="panel-head"><button class="btn ghost" data-back="title">← 返回</button><h2>出征准备</h2><span></span></div>
+    <div class="select-body">
+      <h3 class="sec">选择底盘 <small>决定你的打法</small></h3>
+      <div class="chassis-list" id="chassis-list"></div>
+      <div class="weapon-row">
+        <div><h3 class="sec">主炮</h3><div class="chips" id="main-list"></div></div>
+        <div><h3 class="sec">副武器</h3><div class="chips" id="sub-list"></div></div>
+      </div>
+      <div class="rank-row">
+        <h3 class="sec">军衔难度</h3>
+        <div class="rank-ctl"><button class="btn sm" id="rank-dec">−</button><div id="rank-name"></div><button class="btn sm" id="rank-inc">＋</button></div>
+        <div class="rank-rules" id="rank-rules"></div>
+      </div>
+      <button class="btn primary big go" id="btn-go">出发！</button>
+    </div>
+  </section>
+
+  <!-- 多人大厅 -->
+  <section id="scr-lobby" class="screen">
+    <div class="panel-head"><button class="btn ghost" id="lb-back">← 返回</button><h2 id="lb-title">多人联机</h2><span></span></div>
+    <div class="lobby-body">
+      <div class="lb-room" id="lb-room"></div>
+      <div class="lobby-cols"><div class="lcol" id="lb-p0"></div><div class="lcol" id="lb-p1"></div></div>
+    </div>
+    <div class="lb-foot" id="lb-foot"></div>
+  </section>
+
+  <!-- 路线图 -->
+  <section id="scr-map" class="screen">
+    <div class="statusbar" id="statusbar"></div>
+    <div class="map-wrap">
+      <div class="map-scroll" id="map-scroll"><div class="map-inner" id="map-inner"><svg id="map-svg"></svg></div></div>
+      <aside class="build" id="build"></aside>
+    </div>
+  </section>
+
+  <!-- 战斗 -->
+  <section id="scr-battle" class="screen">
+    <div class="hud-top" id="hud-top">
+      <div class="hp-wrap"><div class="hp-label">耐久</div><div class="hp-bar"><i id="hud-hp"></i><b id="hud-armor"></b><span id="hud-hptext"></span></div></div>
+      <div class="hud-obj" id="hud-obj"></div>
+      <div class="hud-gold" id="hud-gold"></div>
+      <button class="btn sm ghost" id="btn-pause">❚❚</button>
+    </div>
+    <div class="hud-mate" id="hud-mate"></div>
+    <div class="net-paused" id="net-paused">房主已暂停</div>
+    <div class="boss-bar" id="boss-bar"><div class="boss-name" id="boss-name"></div><div class="bb"><i id="boss-fill"></i></div></div>
+    <div class="stage" id="stage"><div class="board" id="board"><canvas id="game"></canvas><div class="board-glow"></div></div><canvas id="minimap" title="小地图"></canvas></div>
+    <div class="hud-bottom" id="hud-bottom"></div>
+    <div class="touch" id="touch">
+      <div class="joy" id="joy"><div class="joy-knob" id="joy-knob"></div></div>
+      <div class="tbtns">
+        <button class="tbtn fire" id="t-fire">开火</button>
+        <button class="tbtn dodge" id="t-dodge">闪避</button>
+        <button class="tbtn sub" id="t-sub">副武</button>
+        <button class="tbtn abil" id="t-abil">技能</button>
+        <button class="tbtn tur" id="t-tur">炮塔</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 弹层 -->
+  <div id="modal" class="modal"><div class="modal-box" id="modal-box"></div></div>
+  <div id="toast" class="toast"></div>
+  <div id="fade" class="fade"></div>
+</div>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/balance.js"></script>
+<script src="js/music.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/render.js"></script>
+<script src="js/v4render.js"></script>
+<script src="js/run.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/v4.js"></script>
+<script src="js/v4ui.js"></script>
+<script src="js/v5.js"></script>
+<script src="js/coop.js"></script>
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/lobby.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/mobile.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

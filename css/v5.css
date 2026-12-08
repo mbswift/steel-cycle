@@ -1,0 +1,125 @@
+/* ===== v5 布局优化（覆盖在 style.css 之后）===== */
+:root{--gap:12px}
+
+/* --- 提示条：移到底部，不再盖住弹窗标题 --- */
+.toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,16px);max-width:92vw;text-align:center;white-space:nowrap;z-index:90}
+.toast.on{transform:translate(-50%,0)}
+@media (max-width:600px){.toast{bottom:calc(120px + env(safe-area-inset-bottom));font-size:13px;padding:8px 16px}}
+
+/* --- 标题菜单：按钮同宽、继续游戏置顶 --- */
+.menu{gap:12px;width:min(320px,86vw)}
+.menu .btn.big{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+.menu .btn small{font-size:12px;font-weight:600;opacity:.85}
+#btn-continue{padding:12px 16px}
+#btn-continue small{max-width:100%;white-space:normal;text-align:center;line-height:1.35;color:#3a2000;font-size:12px}
+.menu-row{width:100%}.menu-row .btn{flex:1;min-width:0}
+.title-content{gap:4vh}
+@media (max-height:640px){.title-content{gap:2vh}.btn.big{padding:10px 20px;font-size:18px}.logo-main{font-size:clamp(40px,9vh,64px)}}
+
+/* --- 弹窗：统一最大高度、底部按钮条吸底 --- */
+.modal-box{max-height:calc(100dvh - 28px);scrollbar-width:thin;scrollbar-color:rgba(255,211,77,.4) transparent}
+.modal-box .row-btns{position:sticky;bottom:-8px;z-index:8;padding:10px 0 4px;margin-top:12px;background:linear-gradient(180deg,rgba(10,14,22,0),rgba(10,14,22,.96) 35%)}
+.modal-box h2{margin-bottom:6px}
+.modal-box .sum{gap:8px;margin-bottom:var(--gap)}
+.modal-box .subt{margin-bottom:var(--gap)}
+
+/* --- 卡牌：统一内边距与底部留白，避免文字压到边框 --- */
+.cards{gap:var(--gap);align-items:stretch}
+.card{padding-bottom:30px}
+.card .sp{margin-top:6px;margin-bottom:2px}
+
+/* --- 商店：网格，一屏放下，不再需要滚动 --- */
+.modal-box.shop{width:min(1120px,100%)}
+.modal-box.shop .hero-img{max-height:96px;margin-bottom:4px}
+.modal-box.shop h2{font-size:22px}
+.modal-box.shop .subt{margin-bottom:8px}
+.modal-box.shop .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;perspective:none}
+.modal-box.shop .card{width:auto;min-width:0;min-height:0;padding:12px 18px 26px;border-radius:12px}
+.modal-box.shop .card.r3{padding-left:22px;padding-right:22px}
+.modal-box.shop .card .ic,.modal-box.shop .card .mi.lg{width:46px;height:46px;margin:2px 0 4px}
+.modal-box.shop .card .nm{font-size:15px;margin:4px 0 2px}
+.modal-box.shop .card .rr{font-size:10px}
+.modal-box.shop .card .ds{font-size:11.5px;line-height:1.4;margin-top:4px}
+.modal-box.shop .card .sp{font-size:10px;margin-top:4px}
+.modal-box.shop .card .tg{font-size:11px;padding:1px 8px}
+.modal-box.shop .card .price{margin-top:4px;font-size:14px}
+.modal-box.shop .card:hover,.modal-box.shop .card.focus{transform:translateY(-4px) scale(1.02)}
+.modal-box.shop .sold-stamp{font-size:17px;padding:5px 8px}
+.modal-box.shop .row-btns{margin-top:8px}
+@media (max-height:760px){.modal-box.shop .hero-img{display:none}}
+@media (max-width:600px){
+  .modal-box.shop .cards{grid-template-columns:repeat(2,1fr)}
+  .modal-box.shop .hero-img{display:block;max-height:80px}
+  .modal-box.shop .card{width:auto;padding:12px 16px 26px}
+}
+
+/* --- 战斗 HUD：分组、按键更清晰 --- */
+.hud-top{gap:12px;padding:6px 14px}
+.hud-top .hud-gold{min-width:64px;text-align:right}
+.hud-bottom{gap:8px;padding:6px 10px;align-items:stretch}
+.abg{display:flex;gap:6px;align-items:center;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);position:relative}
+.abg.sets-g{background:none;border-style:dashed;border-color:rgba(93,255,155,.25)}
+.ab{padding:4px 10px 4px 5px;font-size:12.5px;white-space:nowrap}
+.ab .key{min-width:24px;width:auto;height:24px;padding:0 5px;font-size:13px;background:linear-gradient(180deg,#444,#262626);border:1px solid rgba(255,211,77,.45);box-shadow:0 2px 0 #111}
+.ab .key.kw{font-size:11px;letter-spacing:0}
+.ab .cdv{height:4px}
+#ab-dodge .key{width:auto;padding:0 6px;font-size:11px}
+/* 小地图（棋盘外） */
+#minimap{display:none;position:absolute;z-index:6;pointer-events:none;border-radius:6px;background:rgba(8,10,16,.8);box-shadow:0 0 0 1px rgba(201,164,90,.8),0 6px 18px rgba(0,0,0,.6);image-rendering:pixelated}
+#minimap.side::before{content:"小地图"}
+/* 目标/悬赏提示条不遮住棋盘 */
+.hud-obj{padding:0 8px}
+
+/* --- 路线图：状态栏整齐、标题条更实 --- */
+.statusbar{gap:12px;padding:8px 14px;min-height:46px}
+.statusbar .zone{white-space:nowrap}
+.statusbar .sb-hp{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.map-title{background:linear-gradient(180deg,rgba(6,9,15,.97),rgba(6,9,15,.82) 75%,rgba(6,9,15,0));padding:8px 10px 14px}
+@media (max-width:600px){
+  .statusbar{gap:8px;padding:6px 10px;flex-wrap:nowrap}
+  .statusbar .zone{font-size:12px;letter-spacing:0}
+  .statusbar .sb-hp .bar{width:56px}
+  .statusbar>span:nth-child(4){display:none}
+  .statusbar .btn.sm{padding:5px 10px}
+}
+.build{display:flex;flex-direction:column;gap:2px}
+
+/* --- 设置 / 图鉴 / 事件：宽屏三列、间距统一 --- */
+.modal-box.settings{width:min(1040px,100%)}
+@media (min-width:1000px){.set-tabs{grid-template-columns:repeat(3,1fr)}}
+.set-sec{padding:12px 14px}
+.tabs{position:sticky;top:-10px;z-index:7;background:rgba(14,18,28,.96);padding:6px 0 8px;margin:0 0 8px}
+.codex{gap:10px}
+.event-box{gap:16px;margin-bottom:6px}
+.choices{margin-top:12px;gap:8px}
+.choices .btn{padding:10px 16px}
+.result{margin-top:12px}
+.confirm-text{line-height:1.8;color:#cfd6e2}
+.confirm-text b{color:var(--gold)}
+
+/* --- 触控按键：间距统一 --- */
+body.is-touch .touch{gap:8px}
+.tbtns{gap:8px}
+
+/* --- 追加调整 --- */
+.modal-box.shop .cards{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.modal-box.shop .cards{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:600px){.modal-box.shop .cards{grid-template-columns:repeat(2,1fr)}}
+.modal-box.shop .card{padding:10px 22px 26px}
+.modal-box.shop .card .nm{font-size:16px}
+.modal-box.shop .card .ds{font-size:12px}
+/* 弹窗打开时，提示条放到屏幕顶端，不压按钮 */
+body:has(#modal.on) .toast{top:8px;bottom:auto;transform:translate(-50%,-14px)}
+body:has(#modal.on) .toast.on{transform:translate(-50%,0)}
+/* 战斗目标/连杀提示条始终占位，棋盘不再被顶到它下面 */
+#hud-v4,#hud-v4:empty{display:flex;min-height:28px;align-items:center;padding:2px 6px}
+@media (min-width:1000px){.set-sec:last-child{grid-column:auto}}
+.statusbar .btn{white-space:nowrap}
+@media (max-width:600px){
+  .statusbar .zn{display:none}
+  .statusbar .sb-hp .bar{width:64px}
+  .modal-box.shop .row-btns{flex-wrap:nowrap;gap:6px}
+  .modal-box.shop .row-btns .btn{flex:1;padding:9px 4px;font-size:12.5px;min-width:0}
+}
+.modal-box.confirm{width:min(520px,100%)}
+#btn-continue small{display:block}
